@@ -1,10 +1,13 @@
+
 import {
   Entity,
   PrimaryGeneratedColumn,
   Column,
   CreateDateColumn,
   UpdateDateColumn,
+  OneToMany,
 } from 'typeorm';
+import { Address } from '../addresses/address.entity';
 
 @Entity('users')
 export class User {
@@ -26,6 +29,9 @@ export class User {
     default: 'customer',
   })
   role: string;
+
+  @OneToMany(() => Address, (address) => address.user)
+  addresses: Address[];
 
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;

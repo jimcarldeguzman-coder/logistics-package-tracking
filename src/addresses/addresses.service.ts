@@ -1,3 +1,4 @@
+
 import {
   Injectable,
   NotFoundException,
@@ -5,26 +6,51 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Address } from './address.entity';
+import { User } from '../users/user.entity';
+
+type AddressInput = Partial<Address> & {
+  userId?: number;
+};
 
 @Injectable()
 export class AddressesService {
   constructor(
     @InjectRepository(Address)
     private readonly addressRepository: Repository<Address>,
+
+    @InjectRepository(User)
+    private readonly userRepository: Repository<User>,
   ) {}
 
-  create(data: Partial<Address>) {
-    const newAddress = this.addressRepository.create(data);
+  async create(data: AddressInput) {
+    const { userId, ...addressData } = data;
+
+    const user = await this.userRepository.findOne({
+      where: { id: userId },
+    });
+
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    const newAddress = this.addressRepository.create({
+      ...addressData,
+      user,
+    });
+
     return this.addressRepository.save(newAddress);
   }
 
   findAll() {
-    return this.addressRepository.find();
+    return this.addressRepository.find({
+      relations: { user: true },
+    });
   }
 
   async findOne(id: number) {
     const address = await this.addressRepository.findOne({
       where: { id },
+      relations: { user: true },
     });
 
     if (!address) {
@@ -34,9 +60,24 @@ export class AddressesService {
     return address;
   }
 
-  async update(id: number, data: Partial<Address>) {
+  async update(id: number, data: AddressInput) {
     const address = await this.findOne(id);
-    Object.assign(address, data);
+    const { userId, ...addressData } = data;
+
+    Object.assign(address, addressData);
+
+    if (userId !== undefined) {
+      const user = await this.userRepository.findOne({
+        where: { id: userId },
+      });
+
+      if (!user) {
+        throw new NotFoundException('User not found');
+      }
+
+      address.user = user;
+    }
+
     return this.addressRepository.save(address);
   }
 

@@ -1,21 +1,29 @@
+
 import {
   Entity,
   PrimaryGeneratedColumn,
   Column,
   CreateDateColumn,
   UpdateDateColumn,
+  OneToMany,
+  ManyToOne,
+  JoinColumn,
 } from 'typeorm';
+import { Delivery } from '../deliveries/delivery.entity';
+import { TrackingEvent } from '../tracking-events/tracking-event.entity';
+import { User } from '../users/user.entity';
 
 @Entity('packages')
 export class Package {
   @PrimaryGeneratedColumn()
   id: number;
-
+  
   @Column({ name: 'tracking_number', unique: true })
-  trackingNumber: string;
+trackingNumber: string;
 
-  @Column({ name: 'sender_id' })
-  senderId: number;
+  @ManyToOne(() => User, { nullable: false })
+  @JoinColumn({ name: 'sender_id' })
+  sender: User;
 
   @Column({ name: 'receiver_name' })
   receiverName: string;
@@ -39,6 +47,12 @@ export class Package {
     default: 'pending',
   })
   status: string;
+
+  @OneToMany(() => Delivery, (delivery) => delivery.package)
+  deliveries: Delivery[];
+
+  @OneToMany(() => TrackingEvent, (trackingEvent) => trackingEvent.package)
+  trackingEvents: TrackingEvent[];
 
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;

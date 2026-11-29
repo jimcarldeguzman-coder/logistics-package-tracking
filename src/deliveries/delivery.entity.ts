@@ -1,21 +1,31 @@
+
+
 import {
   Entity,
   PrimaryGeneratedColumn,
   Column,
   CreateDateColumn,
   UpdateDateColumn,
+  ManyToOne,
+  JoinColumn,
 } from 'typeorm';
+import { Package } from '../packages/package.entity';
+import { User } from '../users/user.entity';
 
 @Entity('deliveries')
 export class Delivery {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column({ name: 'package_id' })
-  packageId: number;
+  @ManyToOne(() => Package, (pkg) => pkg.deliveries, {
+    nullable: false,
+  })
+  @JoinColumn({ name: 'package_id' })
+  package: Package;
 
-  @Column({ name: 'courier_id', nullable: true })
-  courierId: number;
+  @ManyToOne(() => User, { nullable: true })
+  @JoinColumn({ name: 'courier_id' })
+  courier: User | null;
 
   @Column({ name: 'pickup_date', type: 'datetime', nullable: true })
   pickupDate: Date;
